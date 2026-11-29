@@ -104,7 +104,8 @@ public class ConstructionRestrictionTests
             .Subject;
 
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
-        diagnostic.GetMessage().Should().Contain("'RestrictedEnum'");
+        diagnostic.GetMessage().Should().Be(
+            "Constructor on Enum Class 'RestrictedEnum' must be private or protected when ConstructionRestrictionMode is not Off");
         result.GeneratedSources.Should().BeEmpty();
     }
 

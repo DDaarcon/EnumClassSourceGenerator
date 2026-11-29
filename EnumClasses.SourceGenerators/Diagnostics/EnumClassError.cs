@@ -105,8 +105,8 @@ internal static class EnumClassError
     public static readonly DiagnosticDescriptor NonPrivateConstructorOnRestrictedEnumClassDescriptor =
         new(
             id: "ENUMCLGEN009",
-            title: "Restricted Enum Class constructors must be private",
-            messageFormat: "Constructor on Enum Class '{0}' must be private when ConstructionRestrictionMode is not Off",
+            title: "Restricted Enum Class constructors must be private or protected",
+            messageFormat: "Constructor on Enum Class '{0}' must be private or protected when ConstructionRestrictionMode is not Off",
             category: DiagnosticsShared.Category,
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);

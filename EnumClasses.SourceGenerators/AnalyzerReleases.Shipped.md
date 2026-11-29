@@ -14,7 +14,7 @@ ENUMCLGEN005 | EnumClassGenerator | Error | Unhandled source-generation exceptio
 ENUMCLGEN006 | EnumClassGenerator | Error | Nested enum classes are not supported
 ENUMCLGEN007 | EnumClassGenerator | Error | Generic enum classes are not supported
 ENUMCLGEN008 | EnumClassGenerator | Error | Enum class value name collides with generated code
-ENUMCLGEN009 | EnumClassGenerator | Error | Restricted enum class constructors must be private
+ENUMCLGEN009 | EnumClassGenerator | Error | Restricted enum class constructors must be private or protected
 ENUMCLGEN010 | EnumClassGenerator | Error | Enum class value fields must be initialized
 ENUMCLGEN011 | EnumClassGenerator | Error | Enum class values must be declared in one partial declaration
 ENUMCLGEN012 | EnumClassGenerator | Error | Enum class value indexes must be unique
