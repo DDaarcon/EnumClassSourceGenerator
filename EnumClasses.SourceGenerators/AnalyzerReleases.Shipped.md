@@ -44,3 +44,15 @@ ENUMCLGEN021 | EnumClassGenerator | Error | Every enum class container type decl
 ENUMCLGEN022 | EnumClassGenerator | Error | Enum class container type declaration is invalid
 ENUMCLGEN023 | EnumClassGenerator | Error | Enum classes cannot be contained in generic types
 ENUMCLGEN024 | EnumClassGenerator | Error | Enum class value serialized names must be unique
+
+## Release 0.1.4
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------
+ENUMCLGEN025 | EnumClassGenerator | Error | Enum class values must not use an obvious null or default initializer
+ENUMCLGEN026 | EnumClassGenerator | Error | Enum class values must not directly alias another declared value
+ENUMCLGEN027 | EnumClassGenerator | Error | Unsupported lookup mode
+ENUMCLGEN028 | EnumClassGenerator | Error | Unsupported construction restriction mode
+ENUMCLGEN029 | EnumClassGenerator | Error | Unsupported documentation mode
