@@ -62,6 +62,9 @@ internal static class EnumValueCollector
             .OrderBy(definition => definition.Location.SourceSpan.Start)
             .ToArray();
 
+        // A direct alias is only invalid when its target is also a collected value, so diagnose it
+        // after both fields and properties have been collected into one candidate set.
+        AddDirectAliasInitializerDiagnostics(definitionsInDeclarationOrder, component.Identifier.ValueText);
 
         var definitions = ConstructUnresolvedDefinitions(definitionsInDeclarationOrder);
         AddSerializedNameCollisionDiagnostics(definitions, component.Identifier.ValueText);
@@ -127,6 +130,13 @@ internal static class EnumValueCollector
                 if (!isOfMainOrDerivedType)
                     reports.Add(EnumClassError.InvalidEnumValueType(location, name, declarationName, valueTypeName: fieldTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
 
+                var initializer = propertySyntax.Initializer?.Value;
+                if (IsObviouslyNullInitializer(initializer, semanticModel, token))
+                    reports.Add(EnumClassError.NullEnumValueInitializer(
+                        initializer?.GetLocation(),
+                        normalizedName,
+                        declarationName));
+
                 return new CollectedValueData(
                     Name: name,
                     NormalizedName: normalizedName,
@@ -137,6 +147,8 @@ internal static class EnumValueCollector
                     FullyQualifiedCustomType: !isOfMainType ? fieldTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : null,
                     HasSharedExplicitIndex: false,
                     AssignsEnumIndexInInitializer: AssignsEnumIndex(propertySyntax.Initializer),
+                    DirectAliasTargetName: GetDirectAliasTargetName(initializer, componentTypeSymbol, semanticModel, token),
+                    InitializerLocation: initializer?.GetLocation(),
                     DiagnosticReports: reports);
             })
             .ToArray();
@@ -228,6 +240,13 @@ internal static class EnumValueCollector
                     if (hasSharedExplicitIndex && variableIndex == 0)
                         reports.Add(EnumClassError.ExplicitIndexCannotBeSharedByMultipleFields(valueAttribute!.GetLocation()));
 
+                    var initializer = variable.Initializer?.Value;
+                    if (IsObviouslyNullInitializer(initializer, semanticModel, token))
+                        reports.Add(EnumClassError.NullEnumValueInitializer(
+                            initializer?.GetLocation(),
+                            normalizedName,
+                            declarationName));
+
                     return new CollectedValueData(
                         Name: name,
                         NormalizedName: normalizedName,
@@ -238,6 +257,8 @@ internal static class EnumValueCollector
                         FullyQualifiedCustomType: !isOfMainType ? fieldTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : null,
                         HasSharedExplicitIndex: hasSharedExplicitIndex,
                         AssignsEnumIndexInInitializer: AssignsEnumIndex(variable.Initializer),
+                        DirectAliasTargetName: GetDirectAliasTargetName(initializer, componentTypeSymbol, semanticModel, token),
+                        InitializerLocation: initializer?.GetLocation(),
                         DiagnosticReports: reports);
                 });
             })
@@ -272,6 +293,55 @@ internal static class EnumValueCollector
                 MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.ValueText == "EnumIndex",
                 _ => false
             }) is true;
+    }
+
+    private static bool IsObviouslyNullInitializer(
+        ExpressionSyntax? initializer,
+        SemanticModel semanticModel,
+        CancellationToken token)
+    {
+        if (initializer is null)
+            return false;
+
+        var constantValue = semanticModel.GetConstantValue(initializer, token);
+        return constantValue.HasValue && constantValue.Value is null;
+    }
+
+    private static string? GetDirectAliasTargetName(
+        ExpressionSyntax? initializer,
+        ITypeSymbol componentTypeSymbol,
+        SemanticModel semanticModel,
+        CancellationToken token)
+    {
+        if (initializer is null)
+            return null;
+
+        while (true)
+        {
+            initializer = initializer switch
+            {
+                ParenthesizedExpressionSyntax parenthesized => parenthesized.Expression,
+                CastExpressionSyntax cast => cast.Expression,
+                PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression) => postfix.Operand,
+                _ => initializer
+            };
+
+            if (initializer is not ParenthesizedExpressionSyntax
+                && initializer is not CastExpressionSyntax
+                && !(initializer is PostfixUnaryExpressionSyntax remainingPostfix
+                    && remainingPostfix.IsKind(SyntaxKind.SuppressNullableWarningExpression)))
+            {
+                break;
+            }
+        }
+
+        var symbol = semanticModel.GetSymbolInfo(initializer, token).Symbol;
+        if (symbol is not IFieldSymbol && symbol is not IPropertySymbol)
+            return null;
+
+        return SymbolEqualityComparer.Default.Equals(symbol.ContainingType, componentTypeSymbol)
+            ? symbol.Name
+            : null;
     }
 
 
@@ -460,6 +530,32 @@ internal static class EnumValueCollector
         }
     }
 
+    private static void AddDirectAliasInitializerDiagnostics(CollectedValueData[] values, string declarationName)
+    {
+        var declaredValueNames = new HashSet<string>(
+            values.Select(static value => value.NormalizedName),
+            StringComparer.Ordinal);
+
+        for (var valueIndex = 0; valueIndex < values.Length; valueIndex++)
+        {
+            var value = values[valueIndex];
+            var reports = value.DiagnosticReports;
+
+            if (value.DirectAliasTargetName is not null
+                && declaredValueNames.Contains(value.DirectAliasTargetName))
+            {
+                reports ??= [];
+                reports.Add(EnumClassError.AliasedEnumValueInitializer(
+                    value.InitializerLocation,
+                    value.NormalizedName,
+                    declarationName,
+                    value.DirectAliasTargetName));
+            }
+
+            values[valueIndex] = value with { DiagnosticReports = reports };
+        }
+    }
+
     private static Definition[] ConstructUnresolvedDefinitions(CollectedValueData[] data)
     {
         var definitions = new Definition[data.Length];
@@ -498,5 +594,7 @@ internal static class EnumValueCollector
         string? FullyQualifiedCustomType,
         bool HasSharedExplicitIndex,
         bool AssignsEnumIndexInInitializer,
+        string? DirectAliasTargetName,
+        Location? InitializerLocation,
         List<Diagnostic>? DiagnosticReports);
 }

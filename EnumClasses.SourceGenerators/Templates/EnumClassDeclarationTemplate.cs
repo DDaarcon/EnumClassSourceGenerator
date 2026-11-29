@@ -53,6 +53,7 @@ internal class EnumClassDeclarationTemplate
         "_internalIndex",
         "CreateRuntimeIndexDictionary",
         "ValidateRuntimeIndexes",
+        "ValidateDeclaredValues",
 
 
         // Raw values
@@ -150,6 +151,12 @@ internal class EnumClassDeclarationTemplate
             return $$"""
                 static {{ctx.Definition.DeclarationName}}()
                 {
+                    _allValues = System.Collections.Immutable.ImmutableArray.Create<{{ctx.Definition.DeclarationName}}>(
+                        {{ctx.GetJoinEnumValues(Consts.CommaNl, static enumValue => enumValue.Name)}}
+                    );
+
+                    ValidateDeclaredValues(_allValues);
+
                     {{(ctx.Config.IndexAssignmentMode is IndexAssignmentMode.CompileTime
                         ? ctx.GetJoinEnumValues(Consts.Nl, static enumValue => $"{enumValue.Name}.EnumIndex = {enumValue.ResolvedIndex};")
                         : "")}}
@@ -162,18 +169,52 @@ internal class EnumClassDeclarationTemplate
                         ? ctx.GetJoinEnumValues(Consts.Nl, static enumValue => $"{enumValue.Name}._rawValue = Raw.{enumValue.Name};")
                         : "")}}
                             
-                    _allValues = System.Collections.Immutable.ImmutableArray.Create<{{ctx.Definition.DeclarationName}}>(
-                        {{ctx.GetJoinEnumValues(Consts.CommaNl, static enumValue => enumValue.Name)}}
-                    );
-                
-                
                     {{BuildSerializationDictionaryAssignmentWhenApplicable(ctx)}}
 
                     {{BuildUtf8EncodedResourcesDictionaryAssignmentWhenApplicable(ctx)}}
 
                     {{BuildRuntimeIndexAssignmentValidationWhenApplicable(ctx)}}
                 }
+
+                {{BuildDeclaredValuesValidationMethod(ctx)}}
                 """;
+
+            static string BuildDeclaredValuesValidationMethod(Context ctx)
+            {
+                var nullMessageSuffix = Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(
+                    $"' on '{ctx.Definition.DeclarationName}' must not be null.",
+                    quote: true);
+                var aliasMessageSuffix = Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(
+                    $"' on '{ctx.Definition.DeclarationName}' must reference distinct instances.",
+                    quote: true);
+
+                return $$"""
+                    private static void ValidateDeclaredValues(System.Collections.Immutable.ImmutableArray<{{ctx.Definition.DeclarationName}}> values)
+                    {
+                        var valueNames = new string[]
+                        {
+                            {{ctx.GetJoinEnumValues(Consts.CommaNl, static enumValue => $"nameof({enumValue.Name})")}}
+                        };
+
+                        var previousValues = new System.Collections.Generic.List<{{ctx.Definition.DeclarationName}}>(values.Length);
+                        var valueIndex = 0;
+                        foreach (var value in values)
+                        {
+                            if (System.Object.ReferenceEquals(value, null))
+                                throw new System.InvalidOperationException("Enum Class value '" + valueNames[valueIndex] + {{nullMessageSuffix}});
+
+                            for (var previousIndex = 0; previousIndex < previousValues.Count; previousIndex++)
+                            {
+                                if (System.Object.ReferenceEquals(value, previousValues[previousIndex]))
+                                    throw new System.InvalidOperationException("Enum Class values '" + valueNames[previousIndex] + "' and '" + valueNames[valueIndex] + {{aliasMessageSuffix}});
+                            }
+
+                            previousValues.Add(value);
+                            valueIndex++;
+                        }
+                    }
+                    """;
+            }
 
             static string BuildSerializedNamesAssignment(Context ctx)
             {

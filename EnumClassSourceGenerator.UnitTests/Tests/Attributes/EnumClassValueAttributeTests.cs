@@ -208,6 +208,82 @@ public class EnumClassValueAttributeTests
     }
 
     [Fact]
+    public void When_ValueInitializerIsObviouslyNullOrDefault_Then_ShouldReportAndSkipValue()
+    {
+        const string source = """
+            using EnumClasses;
+
+            namespace Consumer;
+
+            [EnumClass(GenerateJsonConverter = false)]
+            internal partial class NullInitializedEnum
+            {
+                public static readonly NullInitializedEnum Null = null!;
+                public static readonly NullInitializedEnum DefaultLiteral = default!;
+                public static NullInitializedEnum DefaultExpression { get; } = default(NullInitializedEnum)!;
+                public static readonly NullInitializedEnum Valid = new();
+            }
+            """;
+
+        var (result, outputCompilation) = RunGenerator(source);
+
+        var diagnostics = result.Diagnostics.Where(x => x.Id == "ENUMCLGEN025").ToArray();
+        diagnostics.Should().HaveCount(3);
+        diagnostics.Should().OnlyContain(x => x.Severity == DiagnosticSeverity.Error);
+        diagnostics.Select(x => x.GetMessage()).Should().BeEquivalentTo(
+            "Enum Class value 'Null' on 'NullInitializedEnum' is initialized to null or default",
+            "Enum Class value 'DefaultLiteral' on 'NullInitializedEnum' is initialized to null or default",
+            "Enum Class value 'DefaultExpression' on 'NullInitializedEnum' is initialized to null or default");
+
+        var generatedSource = GetGeneratedSource(result, "Consumer.NullInitializedEnum.g.cs");
+        generatedSource.Should().NotContain("nameof(Null)");
+        generatedSource.Should().NotContain("nameof(DefaultLiteral)");
+        generatedSource.Should().NotContain("nameof(DefaultExpression)");
+        generatedSource.Should().Contain("nameof(Valid)");
+        generatedSource.Should().Contain("ValidateDeclaredValues(_allValues);");
+        GetErrors(outputCompilation).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void When_ValueInitializerDirectlyAliasesDeclaredValue_Then_ShouldReportAndSkipAlias()
+    {
+        const string source = """
+            using EnumClasses;
+
+            namespace Consumer;
+
+            [EnumClass(GenerateJsonConverter = false)]
+            internal partial class AliasedEnum
+            {
+                public static readonly AliasedEnum One = new();
+                public static readonly AliasedEnum FieldAlias = (One!);
+                public static AliasedEnum PropertyAlias { get; } = (AliasedEnum)AliasedEnum.One;
+            }
+            """;
+
+        var (result, outputCompilation) = RunGenerator(source);
+
+        var diagnostics = result.Diagnostics.Where(x => x.Id == "ENUMCLGEN026").ToArray();
+        diagnostics.Should().HaveCount(2);
+        diagnostics.Should().OnlyContain(x => x.Severity == DiagnosticSeverity.Error);
+        diagnostics.Select(x => x.GetMessage()).Should().BeEquivalentTo(
+            "Enum Class value 'FieldAlias' on 'AliasedEnum' directly aliases declared value 'One'; each value must be a distinct instance",
+            "Enum Class value 'PropertyAlias' on 'AliasedEnum' directly aliases declared value 'One'; each value must be a distinct instance");
+
+        var generatedSource = GetGeneratedSource(result, "Consumer.AliasedEnum.g.cs");
+        generatedSource.Should().Contain("nameof(One)");
+        generatedSource.Should().NotContain("nameof(FieldAlias)");
+        generatedSource.Should().NotContain("nameof(PropertyAlias)");
+        generatedSource.Should().Contain("ValidateDeclaredValues(_allValues);");
+        generatedSource.Should().Contain("foreach (var value in values)");
+        generatedSource.IndexOf("_allValues =", StringComparison.Ordinal).Should().BeLessThan(
+            generatedSource.IndexOf("ValidateDeclaredValues(_allValues);", StringComparison.Ordinal));
+        generatedSource.IndexOf("ValidateDeclaredValues(_allValues);", StringComparison.Ordinal).Should().BeLessThan(
+            generatedSource.IndexOf("One.EnumIndex = 0;", StringComparison.Ordinal));
+        GetErrors(outputCompilation).Should().BeEmpty();
+    }
+
+    [Fact]
     public void When_ExplicitIndexIsSharedByCommaSeparatedFields_Then_ShouldRequireSeparateDeclarations()
     {
         const string source = """

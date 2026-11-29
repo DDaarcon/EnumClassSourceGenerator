@@ -49,7 +49,7 @@ OrderStatus.GetByEnumIndex(11);                 // OrderStatus.Delivered
 JsonSerializer.Serialize(OrderStatus.Pending); // "Pending"
 ```
 
-An eligible value is an initialized `public static readonly` field or an initialized `public static` get-only auto-property. Its declared type may be the enum class or a derived type. Add `[EnumClassIgnore]` to exclude an otherwise eligible member.
+An eligible value is an initialized `public static readonly` field or an initialized `public static` get-only auto-property. Its declared type may be the enum class or a derived type. Every declared value must be a non-null, distinct object instance; sharing one instance between two members is invalid. Add `[EnumClassIgnore]` to exclude an otherwise eligible member.
 
 ## Generated API
 
@@ -199,6 +199,8 @@ Runtime indexing combined with raw generation produces warning `ENUMCLGEN015` to
 | `ENUMCLGEN018` | Warning | Runtime indexing must use a mutable public setter because an `init` accessor is unavailable. |
 | `ENUMCLGEN019` | Error | JSON converter generation is enabled but the consumer lacks C# 7.2, compatible `System.Text.Json`, or required span APIs. |
 | `ENUMCLGEN024` | Error | Two or more values resolve to the same serialized name. |
+| `ENUMCLGEN025` | Error | A value has an initializer that is statically known to be `null` or `default`. |
+| `ENUMCLGEN026` | Error | A value initializer directly aliases another declared value. |
 
 Generator errors intentionally prevent the affected values from participating in the generated contract; do not suppress them as a compatibility strategy.
 
@@ -215,6 +217,7 @@ Generator errors intentionally prevent the affected values from participating in
 - The target must be a `partial`, non-generic, non-nested class in a named namespace and must declare its accessibility explicitly.
 - All generated values must be declared in one partial declaration, even when the class has other partial declarations.
 - Eligible fields must be initialized `public static readonly`; eligible properties must be initialized `public static` get-only auto-properties.
+- Values must be non-null, reference-unique instances. Obvious `null`/`default` and direct-alias initializers are rejected at compile time; all values are validated again during generated type initialization so indirect cases throw `InvalidOperationException` (observed by callers as `TypeInitializationException`).
 - Value and serialized names must be unique in practice. Names reserved by the generated API are rejected.
 - Equality is singleton/reference identity, not structural equality. `ConstructionRestrictionMode.Off`, derived types, and accessible protected constructors can permit undeclared instances; lookup and exhaustive helpers only know the declared static values.
 - Declaration order affects `AllValues`, implicit compile-time indexes, raw-enum numbers, and generated matching method signatures.

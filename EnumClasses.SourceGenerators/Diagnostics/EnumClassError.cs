@@ -283,4 +283,44 @@ internal static class EnumClassError
             category: DiagnosticsShared.Category,
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
+
+    public static Diagnostic NullEnumValueInitializer(
+        Location? initializerLocation,
+        string valueName,
+        string declarationName)
+        => Diagnostic.Create(
+            NullEnumValueInitializerDescriptor,
+            initializerLocation,
+            valueName,
+            declarationName);
+
+    public static readonly DiagnosticDescriptor NullEnumValueInitializerDescriptor =
+        new(
+            id: "ENUMCLGEN025",
+            title: "Enum Class values must not be null",
+            messageFormat: "Enum Class value '{0}' on '{1}' is initialized to null or default",
+            category: DiagnosticsShared.Category,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+    public static Diagnostic AliasedEnumValueInitializer(
+        Location? initializerLocation,
+        string valueName,
+        string declarationName,
+        string aliasedValueName)
+        => Diagnostic.Create(
+            AliasedEnumValueInitializerDescriptor,
+            initializerLocation,
+            valueName,
+            declarationName,
+            aliasedValueName);
+
+    public static readonly DiagnosticDescriptor AliasedEnumValueInitializerDescriptor =
+        new(
+            id: "ENUMCLGEN026",
+            title: "Enum Class values must be distinct instances",
+            messageFormat: "Enum Class value '{0}' on '{1}' directly aliases declared value '{2}'; each value must be a distinct instance",
+            category: DiagnosticsShared.Category,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
 }
