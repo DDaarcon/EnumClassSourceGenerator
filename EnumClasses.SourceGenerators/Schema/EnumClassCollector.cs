@@ -69,7 +69,7 @@ internal static class EnumClassCollector
 
     public static Definition.WithConfig CollectDefinition(TypeDeclarationSyntax component, ISymbol componentSymbol, OurAttribute attribute, SemanticModel semanticModel, CancellationToken token)
     {
-        var instanceConfig = CollectInstanceConfiguration(attribute.Data, out var configurationDiagnostic);
+        var instanceConfig = CollectInstanceConfiguration(attribute.Data, out var configurationDiagnostics);
         var configDefaults = CollectDefaultConfiguration(componentSymbol.ContainingAssembly);
 
         var config = ConfigurationComposer.Compose(instanceConfig, configDefaults);
@@ -101,8 +101,7 @@ internal static class EnumClassCollector
         var featureSupport = CollectFeatureSupport(semanticModel);
 
         var reports = new List<Diagnostic>();
-        if (configurationDiagnostic is not null)
-            reports.Add(configurationDiagnostic);
+        reports.AddRange(configurationDiagnostics);
 
         bool isGeneric = component.TypeParameterList is { Parameters.Count: > 0 };
         if (isGeneric)
@@ -182,7 +181,7 @@ internal static class EnumClassCollector
             arePartialModifiersMissing,
             areInvalidConstructorsDefined,
             isContainerInvalid,
-            configurationDiagnostic is not null
+            configurationDiagnostics.Length > 0
         };
 
         if (IsAnyTrue(checks))
@@ -351,38 +350,65 @@ internal static class EnumClassCollector
 
     private static ConfigurationOverrides CollectInstanceConfiguration(
         AttributeData attribute,
-        out Diagnostic? configurationDiagnostic)
+        out Diagnostic[] configurationDiagnostics)
     {
+        var diagnostics = new List<Diagnostic>();
+
         var indexAssignmentMode = attribute.NamedArguments
             .GetEnumProperty<IndexAssignmentMode>(nameof(EnumClassAttribute.IndexAssignmentMode));
-        configurationDiagnostic = GetInvalidIndexAssignmentModeDiagnostic(attribute, indexAssignmentMode);
+        if (IsEnumArgumentOutOfBounds(attribute, nameof(EnumClassAttribute.IndexAssignmentMode), indexAssignmentMode.HasValue))
+            diagnostics.Add(
+                EnumClassError.UnsupportedIndexAssignmentMode(
+                    attribute.GetNamedArgumentValueLocation(nameof(EnumClassAttribute.IndexAssignmentMode))));
+
+        var lookupMode = attribute.NamedArguments
+            .GetEnumProperty<LookupMode>(nameof(EnumClassAttribute.LookupMode));
+        if (IsEnumArgumentOutOfBounds(attribute, nameof(EnumClassAttribute.LookupMode), lookupMode.HasValue))
+            diagnostics.Add(
+                EnumClassError.UnsupportedLookupMode(
+                    attribute.GetNamedArgumentValueLocation(nameof(EnumClassAttribute.LookupMode))));
+
+        var constructionRestrictionMode = attribute.NamedArguments
+            .GetEnumProperty<ConstructionRestrictionMode>(nameof(EnumClassAttribute.ConstructionRestrictionMode));
+        if (IsEnumArgumentOutOfBounds(attribute, nameof(EnumClassAttribute.ConstructionRestrictionMode), constructionRestrictionMode.HasValue))
+            diagnostics.Add(
+                EnumClassError.UnsupportedConstructionRestrictionMode(
+                    attribute.GetNamedArgumentValueLocation(nameof(EnumClassAttribute.ConstructionRestrictionMode))));
+
+        var documentationMode = attribute.NamedArguments
+            .GetEnumProperty<DocumentationMode>(nameof(EnumClassAttribute.DocumentationMode));
+        if (IsEnumArgumentOutOfBounds(attribute, nameof(EnumClassAttribute.DocumentationMode), documentationMode.HasValue))
+            diagnostics.Add(
+                EnumClassError.UnsupportedDocumentationMode(
+                    attribute.GetNamedArgumentValueLocation(nameof(EnumClassAttribute.DocumentationMode))));
+
+        configurationDiagnostics = diagnostics.ToArray();
 
         return new ConfigurationOverrides(
             GenerateJsonConverter: attribute.NamedArguments.GetBooleanProperty(nameof(EnumClassAttribute.GenerateJsonConverter)),
             GenerateRawEnum: attribute.NamedArguments.GetBooleanProperty(nameof(EnumClassAttribute.GenerateRawEnum)),
-            LookupMode: attribute.NamedArguments.GetEnumProperty<LookupMode>(nameof(EnumClassAttribute.LookupMode)),
-            ConstructionRestrictionMode: attribute.NamedArguments.GetEnumProperty<ConstructionRestrictionMode>(nameof(EnumClassAttribute.ConstructionRestrictionMode)),
+            LookupMode: lookupMode,
+            ConstructionRestrictionMode: constructionRestrictionMode,
             IndexAssignmentMode: indexAssignmentMode,
-            DocumentationMode: attribute.NamedArguments.GetEnumProperty<DocumentationMode>(nameof(EnumClassAttribute.DocumentationMode)));
+            DocumentationMode: documentationMode);
     }
 
-    private static Diagnostic? GetInvalidIndexAssignmentModeDiagnostic(
+    private static bool IsEnumArgumentOutOfBounds(
         AttributeData attribute,
-        IndexAssignmentMode? indexAssignmentMode)
+        string argumentName,
+        bool isCorrectlyParsed)
     {
         var namedArgument = attribute.NamedArguments
-            .FirstOrDefault(x => x.Key == nameof(EnumClassAttribute.IndexAssignmentMode));
+            .FirstOrDefault(x => x.Key == argumentName);
 
         if (namedArgument.Key is null
-            || indexAssignmentMode.HasValue
-            || namedArgument.Value.Value is not int invalidValue)
+            || isCorrectlyParsed
+            || namedArgument.Value.Value is not int)
         {
-            return null;
+            return false;
         }
 
-        return EnumClassError.UnsupportedIndexAssignmentMode(
-            attribute.GetNamedArgumentValueLocation(nameof(EnumClassAttribute.IndexAssignmentMode)),
-            invalidValue);
+        return true;
     }
 
     private static Configuration CollectDefaultConfiguration(IAssemblySymbol assembly)

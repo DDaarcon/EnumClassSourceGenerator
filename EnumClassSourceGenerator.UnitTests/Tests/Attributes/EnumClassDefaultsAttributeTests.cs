@@ -273,7 +273,7 @@ public class EnumClassDefaultsAttributeTests
             .Which;
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         diagnostic.GetMessage().Should().Be(
-            "IndexAssignmentMode value '99' is not supported; use CompileTime, RuntimeAtValueInit, or RuntimeAtValueCreation");
+            "Value for IndexAssignmentMode is incorrect");
         diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
             .Should().Be("(IndexAssignmentMode)99");
         result.GeneratedSources.Should().BeEmpty();
@@ -303,13 +303,83 @@ public class EnumClassDefaultsAttributeTests
             .Which;
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         diagnostic.GetMessage().Should().Be(
-            "IndexAssignmentMode value '99' is not supported; use CompileTime, RuntimeAtValueInit, or RuntimeAtValueCreation");
+            "Value for IndexAssignmentMode is incorrect");
         diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
             .Should().Be("(IndexAssignmentMode)99");
 
         GetErrors(outputCompilation).Should().BeEmpty();
         GetGeneratedSource(result, "Consumer.InvalidDefaultModeEnum.g.cs")
             .Should().Contain("One.EnumIndex = 0;");
+    }
+
+    [Theory]
+    [InlineData("LookupMode", "ENUMCLGEN027")]
+    [InlineData("ConstructionRestrictionMode", "ENUMCLGEN028")]
+    [InlineData("DocumentationMode", "ENUMCLGEN029")]
+    public void When_EnumClassUsesUnsupportedEnumOption_Then_ShouldReportDedicatedErrorAtConfiguredValue(
+        string optionName,
+        string diagnosticId)
+    {
+        var source = $$"""
+            using EnumClasses;
+
+            namespace Consumer;
+
+            [EnumClass(
+                GenerateJsonConverter = false,
+                {{optionName}} = ({{optionName}})99)]
+            internal partial class InvalidModeEnum
+            {
+                public static InvalidModeEnum One { get; } = new();
+            }
+            """;
+
+        var (_, result, _) = RunGenerator(source);
+
+        var diagnostic = result.Diagnostics.Should()
+            .ContainSingle(x => x.Id == diagnosticId)
+            .Which;
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Be($"Value for {optionName} is incorrect");
+        diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            .Should().Be($"({optionName})99");
+        result.GeneratedSources.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("LookupMode", "ENUMCLGEN027")]
+    [InlineData("ConstructionRestrictionMode", "ENUMCLGEN028")]
+    [InlineData("DocumentationMode", "ENUMCLGEN029")]
+    public void When_AssemblyDefaultUsesUnsupportedEnumOption_Then_ShouldReportDedicatedErrorAndUseBuiltInDefault(
+        string optionName,
+        string diagnosticId)
+    {
+        var source = $$"""
+            using EnumClasses;
+
+            [assembly: EnumClassDefaults({{optionName}} = ({{optionName}})99)]
+
+            namespace Consumer;
+
+            [EnumClass(GenerateJsonConverter = false)]
+            internal partial class InvalidDefaultModeEnum
+            {
+                public static InvalidDefaultModeEnum One { get; } = new();
+            }
+            """;
+
+        var (_, result, outputCompilation) = RunGenerator(source);
+
+        var diagnostic = result.Diagnostics.Should()
+            .ContainSingle(x => x.Id == diagnosticId)
+            .Which;
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Be($"Value for {optionName} is incorrect");
+        diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            .Should().Be($"({optionName})99");
+
+        GetErrors(outputCompilation).Should().BeEmpty();
+        result.GeneratedSources.Should().ContainSingle(x => x.HintName == "Consumer.InvalidDefaultModeEnum.g.cs");
     }
 
     [Fact]

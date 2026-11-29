@@ -205,6 +205,9 @@ Runtime indexing combined with raw generation produces warning `ENUMCLGEN015` to
 | `ENUMCLGEN024` | Error | Two or more values resolve to the same serialized name. |
 | `ENUMCLGEN025` | Error | A value has an initializer that is statically known to be `null` or `default`. |
 | `ENUMCLGEN026` | Error | A value initializer directly aliases another declared value. |
+| `ENUMCLGEN027` | Error | An unsupported `LookupMode` numeric value was configured. |
+| `ENUMCLGEN028` | Error | An unsupported `ConstructionRestrictionMode` numeric value was configured. |
+| `ENUMCLGEN029` | Error | An unsupported `DocumentationMode` numeric value was configured. |
 
 Generator errors intentionally prevent the affected values from participating in the generated contract; do not suppress them as a compatibility strategy.
 

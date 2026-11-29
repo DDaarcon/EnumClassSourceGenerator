@@ -156,13 +156,46 @@ internal static class EnumClassError
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 
-    public static Diagnostic UnsupportedIndexAssignmentMode(Location? valueLocation, int value)
-        => Diagnostic.Create(UnsupportedIndexAssignmentModeDescriptor, valueLocation, value);
+    public static Diagnostic UnsupportedIndexAssignmentMode(Location? valueLocation)
+        => Diagnostic.Create(UnsupportedIndexAssignmentModeDescriptor, valueLocation);
     public static readonly DiagnosticDescriptor UnsupportedIndexAssignmentModeDescriptor =
         new(
             id: "ENUMCLGEN016",
             title: "Unsupported index assignment mode",
-            messageFormat: "IndexAssignmentMode value '{0}' is not supported; use CompileTime, RuntimeAtValueInit, or RuntimeAtValueCreation",
+            messageFormat: "Value for IndexAssignmentMode is incorrect",
+            category: DiagnosticsShared.Category,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+    public static Diagnostic UnsupportedLookupMode(Location? valueLocation)
+        => Diagnostic.Create(UnsupportedLookupModeDescriptor, valueLocation);
+    public static readonly DiagnosticDescriptor UnsupportedLookupModeDescriptor =
+        new(
+            id: "ENUMCLGEN027",
+            title: "Unsupported lookup mode",
+            messageFormat: "Value for LookupMode is incorrect",
+            category: DiagnosticsShared.Category,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+    public static Diagnostic UnsupportedConstructionRestrictionMode(Location? valueLocation)
+        => Diagnostic.Create(UnsupportedConstructionRestrictionModeDescriptor, valueLocation);
+    public static readonly DiagnosticDescriptor UnsupportedConstructionRestrictionModeDescriptor =
+        new(
+            id: "ENUMCLGEN028",
+            title: "Unsupported construction restriction mode",
+            messageFormat: "Value for ConstructionRestrictionMode is incorrect",
+            category: DiagnosticsShared.Category,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+    public static Diagnostic UnsupportedDocumentationMode(Location? valueLocation)
+        => Diagnostic.Create(UnsupportedDocumentationModeDescriptor, valueLocation);
+    public static readonly DiagnosticDescriptor UnsupportedDocumentationModeDescriptor =
+        new(
+            id: "ENUMCLGEN029",
+            title: "Unsupported documentation mode",
+            messageFormat: "Value for DocumentationMode is incorrect",
             category: DiagnosticsShared.Category,
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
