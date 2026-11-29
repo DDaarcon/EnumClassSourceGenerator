@@ -184,7 +184,7 @@ Runtime indexing combined with raw generation produces warning `ENUMCLGEN015` to
 | `ENUMCLGEN003` | Error | The enum class is in the global namespace. |
 | `ENUMCLGEN004` | Error | The enum class has no explicit accessibility. |
 | `ENUMCLGEN005` | Error | Generation failed with an unexpected exception. |
-| `ENUMCLGEN006` | Error | Nested enum classes are unsupported. |
+| `ENUMCLGEN006` | Error | Obsolete historical diagnostic: nested enum classes were unsupported in earlier releases. |
 | `ENUMCLGEN007` | Error | Generic enum classes are unsupported. |
 | `ENUMCLGEN008` | Error | A value name collides with a generated member name. |
 | `ENUMCLGEN009` | Error | A constructor other than private or protected is used while constructor restrictions are enabled. |
@@ -198,6 +198,10 @@ Runtime indexing combined with raw generation produces warning `ENUMCLGEN015` to
 | `ENUMCLGEN017` | Error | A value initializer assigns `EnumIndex` while using compile-time index assignment. |
 | `ENUMCLGEN018` | Warning | Runtime indexing must use a mutable public setter because an `init` accessor is unavailable. |
 | `ENUMCLGEN019` | Error | JSON converter generation is enabled but the consumer lacks C# 7.2, compatible `System.Text.Json`, or required span APIs. |
+| `ENUMCLGEN020` | Error | An enum class declaration is missing the `partial` modifier. |
+| `ENUMCLGEN021` | Error | A containing type declaration is missing the `partial` modifier. |
+| `ENUMCLGEN022` | Error | A containing type has an invalid declaration. |
+| `ENUMCLGEN023` | Error | An enum class is nested in a generic type. |
 | `ENUMCLGEN024` | Error | Two or more values resolve to the same serialized name. |
 | `ENUMCLGEN025` | Error | A value has an initializer that is statically known to be `null` or `default`. |
 | `ENUMCLGEN026` | Error | A value initializer directly aliases another declared value. |
@@ -214,7 +218,7 @@ Generator errors intentionally prevent the affected values from participating in
 
 ## Limitations and compatibility notes
 
-- The target must be a `partial`, non-generic, non-nested class in a named namespace and must declare its accessibility explicitly.
+- The target must be a `partial`, non-generic class in a named namespace and must declare its accessibility explicitly. Nested enum classes are supported when every containing type is non-generic, `partial`, and has explicit accessibility.
 - All generated values must be declared in one partial declaration, even when the class has other partial declarations.
 - Eligible fields must be initialized `public static readonly`; eligible properties must be initialized `public static` get-only auto-properties.
 - Values must be non-null, reference-unique instances. Obvious `null`/`default` and direct-alias initializers are rejected at compile time; all values are validated again during generated type initialization so indirect cases throw `InvalidOperationException` (observed by callers as `TypeInitializationException`).

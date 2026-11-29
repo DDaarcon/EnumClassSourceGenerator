@@ -7,8 +7,9 @@ namespace EnumClasses
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The target must be a partial, non-generic, non-nested class in a named namespace and must declare
-    /// its accessibility explicitly.
+    /// The target must be a partial, non-generic class in a named namespace and must declare its
+    /// accessibility explicitly. Nested targets are supported when every containing type is non-generic,
+    /// partial, and declares its accessibility explicitly.
     /// </para>
     /// <para>
     /// Values are declared as initialized <c>public static readonly</c> fields or initialized
