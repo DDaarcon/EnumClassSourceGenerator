@@ -2,8 +2,6 @@
 
 `DDaarcon.EnumClasses` generates class-based enum types at compile time. Values can carry data, use derived types, participate in exhaustive-looking match helpers, serialize by stable names, and still be discovered and indexed without reflection.
 
-> This package is currently a preview. Review generated-source and persistence implications before using it as a long-lived public contract.
-
 ## Installation
 
 Install the package from NuGet:
@@ -230,6 +228,5 @@ Generator errors intentionally prevent the affected values from participating in
 - Declaration order affects `AllValues`, implicit compile-time indexes, raw-enum numbers, and generated matching method signatures.
 - Runtime index validity is checked when the generated type initializes, not at source-generation time.
 - On consumers without C# 9 and accessible `IsExternalInit`, runtime `EnumIndex` uses a public setter and remains mutable after initialization; heed `ENUMCLGEN018` if lookup consistency matters.
-- The package is in preview; generated API shape and defaults may change before a stable release.
 
 Source and issue tracking: [github.com/DDaarcon/EnumClassSourceGenerator](https://github.com/DDaarcon/EnumClassSourceGenerator)
